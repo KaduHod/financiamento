@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador SAC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <script src="sac.js" defer></script>
+</head>
+<body class="bg-stone-50 min-h-screen text-stone-800">
+
+  <div class="max-w-3xl mx-auto px-4 py-10">
+
+    <h1 class="text-2xl font-semibold text-stone-700 mb-1">Simulador SAC</h1>
+    <p class="text-stone-400 text-sm mb-8">Sistema de Amortização Constante</p>
+
+    <!-- bloco 1: imóvel -->
+    <div class="bg-white rounded-2xl border border-stone-200 p-6 mb-4">
+      <h2 class="text-xs font-medium text-stone-400 uppercase tracking-wide mb-4">Imóvel & Financiamento</h2>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm text-stone-500 mb-1">Valor do imóvel (R$)</label>
+          <input id="valorImovel" type="number" value="270000" step="1000"
+            class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+        </div>
+        <div>
+          <label class="block text-sm text-stone-500 mb-1">Entrada (R$)</label>
+          <input id="entrada" type="number" value="90000" step="1000"
+            class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+        </div>
+        <div>
+          <label class="block text-sm text-stone-500 mb-1">Prazo (meses)</label>
+          <input id="prazo" type="number" value="420" min="12" max="420"
+            class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+        </div>
+        <div>
+          <label class="block text-sm text-stone-500 mb-1">Taxa de juros anual (%)</label>
+          <input id="taxaAnual" type="number" value="8" step="0.1" min="0"
+            class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+        </div>
+        <div class="col-span-2">
+          <label class="block text-sm text-stone-500 mb-1">Modo da amortização extra</label>
+          <select id="modo"
+            class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white">
+            <option value="prazo">Reduzir prazo</option>
+            <option value="parcela">Reduzir parcela</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- bloco 2: parcela alvo (opcional) -->
+    <div class="bg-white rounded-2xl border border-stone-200 p-6 mb-4">
+      <h2 class="text-xs font-medium text-stone-400 uppercase tracking-wide mb-1">Parcela alvo <span class="normal-case text-stone-300">(opcional)</span></h2>
+      <p class="text-xs text-stone-400 mb-4">Informe quanto você quer/pode pagar por mês. Usado só como referência — o simulador avisa se você passar do limite.</p>
+
+      <div class="flex items-center gap-2 mb-4">
+        <input type="checkbox" id="usarRenda" onchange="toggleModoRenda()"
+          class="w-4 h-4 accent-emerald-600" />
+        <label for="usarRenda" class="text-sm text-stone-600">Calcular pela renda (30%)</label>
+      </div>
+
+      <div id="grupo-renda" class="hidden mb-2">
+        <label class="block text-sm text-stone-500 mb-1">Renda total (R$)</label>
+        <input id="renda" type="number" value="6000" step="100"
+          class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+        <p class="text-xs text-stone-400 mt-1">Parcela alvo = renda × 30%</p>
+      </div>
+
+      <div id="grupo-parcela-alvo" class="mb-2">
+        <label class="block text-sm text-stone-500 mb-1">Parcela alvo (R$)</label>
+        <input id="parcelaAlvo" type="number" value="" step="50" placeholder="ex: 1800"
+          class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+      </div>
+    </div>
+
+    <!-- bloco 3: amortização extra -->
+    <div class="bg-white rounded-2xl border border-stone-200 p-6 mb-4">
+      <h2 class="text-xs font-medium text-stone-400 uppercase tracking-wide mb-1">Amortização extra mensal</h2>
+      <p class="text-xs text-stone-400 mb-4">
+        Valor extra que você paga todo mês <strong class="font-medium text-stone-500">além</strong> da parcela SAC normal.
+        Esse valor vai direto abater o saldo devedor.
+      </p>
+      <label class="block text-sm text-stone-500 mb-1">Amortização extra (R$)</label>
+      <input id="amortExtra" type="number" value="1400" step="100" min="0"
+        class="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+    </div>
+
+    <div id="aviso-parcela" class="hidden bg-amber-50 border border-amber-200 text-amber-700 text-xs rounded-lg px-3 py-2 mb-4"></div>
+
+    <button onclick="rodarSimulacao()"
+      class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white rounded-2xl py-3 text-sm font-medium transition-all mb-6">
+      Simular
+    </button>
+
+    <!-- breakdown do 1º mês -->
+    <div id="breakdown" class="hidden bg-white rounded-2xl border border-stone-200 p-5 mb-6">
+      <p class="text-xs font-medium text-stone-400 uppercase tracking-wide mb-3">O que sai do bolso no 1º mês</p>
+      <div class="space-y-2 text-sm">
+        <div class="flex justify-between">
+          <span class="text-stone-400">Parcela SAC (amort. fixa + juros)</span>
+          <span id="display-sac1" class="font-medium text-blue-600"></span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-stone-400">+ Amortização extra</span>
+          <span id="display-extra" class="font-medium text-emerald-600"></span>
+        </div>
+        <div class="flex justify-between border-t border-stone-100 pt-2">
+          <span class="text-stone-600 font-medium">Total no 1º mês</span>
+          <span id="display-total1" class="font-semibold text-stone-700"></span>
+        </div>
+        <div id="linha-parcela-alvo" class="hidden flex justify-between text-xs pt-1">
+          <span class="text-stone-400">Parcela alvo informada</span>
+          <span id="display-parcela-alvo" class="text-stone-400"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- resultados -->
+    <div id="resultados" class="hidden space-y-6">
+
+      <div class="grid grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-stone-200 p-5">
+          <p class="text-xs text-stone-400 uppercase tracking-wide mb-3">Sem amortização extra</p>
+          <div class="space-y-2">
+            <div class="flex justify-between text-sm"><span class="text-stone-400">Prazo</span><span id="c-sem-prazo" class="font-medium"></span></div>
+            <div class="flex justify-between text-sm"><span class="text-stone-400">Total pago</span><span id="c-sem-total" class="font-medium"></span></div>
+            <div class="flex justify-between text-sm"><span class="text-stone-400">Juros totais</span><span id="c-sem-juros" class="font-medium text-red-500"></span></div>
+            <div class="flex justify-between text-sm"><span class="text-stone-400">1ª parcela SAC</span><span id="c-sem-1parcela" class="font-medium"></span></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border-2 border-emerald-400 p-5">
+          <p class="text-xs text-emerald-500 uppercase tracking-wide mb-3">Com amortização extra</p>
+          <div class="space-y-2">
+            <div class="flex justify-between text-sm"><span class="text-stone-400">Prazo</span><span id="c-com-prazo" class="font-medium"></span></div>
+            <div class="flex justify-between text-sm"><span class="text-stone-400">Total pago</span><span id="c-com-total" class="font-medium"></span></div>
+            <div class="flex justify-between text-sm"><span class="text-stone-400">Juros totais</span><span id="c-com-juros" class="font-medium text-red-500"></span></div>
+            <div class="flex justify-between text-sm"><span class="text-stone-400">Desembolso 1º mês</span><span id="c-com-1parcela" class="font-medium"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5">
+        <p class="text-xs text-emerald-600 uppercase tracking-wide mb-3">Economia com a amortização extra</p>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <p class="text-stone-400 text-xs mb-1">Juros economizados</p>
+            <p id="economia-juros" class="text-2xl font-semibold text-emerald-700"></p>
+          </div>
+          <div>
+            <p class="text-stone-400 text-xs mb-1">Tempo economizado</p>
+            <p id="economia-meses" class="text-2xl font-semibold text-emerald-700"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-stone-200 p-5">
+        <p class="text-sm font-medium text-stone-500 mb-4">Evolução do saldo devedor</p>
+        <div class="relative h-56">
+          <canvas id="grafico"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-stone-200 p-5">
+        <p class="text-sm font-medium text-stone-500 mb-4">
+          Resumo anual <span class="text-stone-400 font-normal">(com amortização extra)</span>
+        </p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-stone-200 text-stone-400 text-xs uppercase tracking-wide">
+                <th class="text-left py-2 px-3 font-medium">Ano</th>
+                <th class="text-right py-2 px-3 font-medium">Total/mês</th>
+                <th class="text-right py-2 px-3 font-medium text-red-400">Juros</th>
+                <th class="text-right py-2 px-3 font-medium text-blue-400">Amort. SAC</th>
+                <th class="text-right py-2 px-3 font-medium text-emerald-500">Amort. extra</th>
+                <th class="text-right py-2 px-3 font-medium">Saldo final</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>
